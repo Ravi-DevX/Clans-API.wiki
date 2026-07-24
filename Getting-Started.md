@@ -1,12 +1,13 @@
 # Getting Started
 
-This guide takes you from zero to your first working call against the Clans API.
+This page covers adding the dependency, declaring Clans in your `plugin.yml`, and
+obtaining the API instance safely.
 
 ## 1. Add the dependency
 
-The API is distributed through [JitPack](https://jitpack.io). Always use **`compileOnly`**
-(Gradle) / **`provided`** (Maven) — the classes are supplied by the Clans plugin at runtime,
-so bundling them would cause classloader conflicts.
+The API is published through [JitPack](https://jitpack.io). Always compile against it with
+`compileOnly` (Gradle) or `provided` (Maven). The classes are supplied by the Clans plugin
+at runtime, so bundling them causes classloader conflicts.
 
 ### Gradle (Kotlin DSL)
 
@@ -16,7 +17,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.Ravi-DevX:Clans-API:1.0.0")
+    compileOnly("com.github.Ravi-DevX:Clans-API:1.1.0")
 }
 ```
 
@@ -28,7 +29,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.github.Ravi-DevX:Clans-API:1.0.0'
+    compileOnly 'com.github.Ravi-DevX:Clans-API:1.1.0'
 }
 ```
 
@@ -45,86 +46,95 @@ dependencies {
 <dependency>
     <groupId>com.github.Ravi-DevX</groupId>
     <artifactId>Clans-API</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <scope>provided</scope>
 </dependency>
 ```
 
-> Replace `1.0.0` with any released tag. You can also use a commit hash or
-> `main-SNAPSHOT` to track the latest build.
+## 2. Declare Clans in plugin.yml
 
-## 2. Depend on the Clans plugin
-
-So that Clans loads **before** your plugin (and the API is registered before your
-`onEnable` runs), declare it in your `plugin.yml`:
+Declaring Clans as a dependency guarantees it loads and registers the API before your
+plugin enables.
 
 ```yaml
 name: MyPlugin
-main: com.example.MyPlugin
 version: 1.0.0
-api-version: '1.21'
+main: com.example.MyPlugin
+api-version: "1.21"
 
-depend: [Clans]          # hard dependency - your plugin won't enable without Clans
+depend: [Clans]          # hard dependency - your plugin will not load without Clans
 # or
-softdepend: [Clans]      # optional - Clans loads first if present; guard your calls
+softdepend: [Clans]      # optional - guard your calls with ClansProvider.isAvailable()
 ```
 
-- Use **`depend`** if your plugin is useless without Clans.
-- Use **`softdepend`** if Clans is optional — then guard every call with
-  `ClansProvider.isAvailable()` (see below).
+Use `depend` when Clans is required. Use `softdepend` when Clans is optional and guard
+every access with `ClansProvider.isAvailable()`.
 
-## 3. Get the API instance
+## 3. Obtain the API
 
-```java
-import com.shyamstudio.clans.api.ClansAPI;
-
-ClansAPI api = ClansAPI.get();
-```
-
-`ClansAPI.get()` returns the live instance, or throws `IllegalStateException` if Clans
-has not registered the API yet (e.g. you called it too early, or Clans isn't installed).
-
-If you used **`softdepend`**, guard it:
+`ClansAPI.get()` returns the registered instance and throws `IllegalStateException` if
+Clans has not enabled yet. `ClansProvider.isAvailable()` tells you whether it is safe to
+call.
 
 ```java
 import com.shyamstudio.clans.api.ClansAPI;
 import com.shyamstudio.clans.api.ClansProvider;
+import com.shyamstudio.clans.api.model.ClanProfile;
 
-if (ClansProvider.isAvailable()) {
-    ClansAPI api = ClansAPI.get();
-    // safe to use
+public final class MyPlugin extends org.bukkit.plugin.java.JavaPlugin {
+
+    @Override
+    public void onEnable() {
+        if (!ClansProvider.isAvailable()) {
+            getLogger().warning("Clans is not available; disabling Clans integration.");
+            return;
+        }
+
+        ClansAPI api = ClansAPI.get();
+        getLogger().info("Hooked into Clans API " + api.getApiVersion()
+                + " (plugin " + api.getPluginVersion() + ")");
+    }
 }
 ```
 
-## 4. Make your first call
+With `depend: [Clans]` the load order is guaranteed, so the guard is optional but still
+safe. With `softdepend` the guard is required.
+
+## 4. Read some data
 
 ```java
-import com.shyamstudio.clans.api.model.ClanProfile;
+ClansAPI api = ClansAPI.get();
 
 ClanProfile clan = api.getClanByPlayer(player.getUniqueId());
 if (clan != null) {
-    player.sendMessage("Your clan: " + clan.getDisplayName());
-    player.sendMessage("Members: " + clan.getAllMembers().size());
-    player.sendMessage("Rank: #" + clan.getRank());
-} else {
-    player.sendMessage("You are not in a clan.");
+    player.sendMessage("You are in " + clan.getDisplayName()
+            + " (rank #" + clan.getRank() + ")");
 }
 ```
 
-## 5. (Optional) Listen to events
+Lookup methods on `ClansAPI`:
 
-Register a listener like any other Bukkit listener — see the [Events](Events) page.
+| Method | Returns |
+|--------|---------|
+| `getClan(UUID clanId)` | Clan by its stable clan id, or `null` |
+| `getClanByPlayer(UUID playerUuid)` | The player's clan, or `null` |
+| `getClanByTag(String tag)` | Clan by tag (case-insensitive), or `null` |
+| `getClanByName(String name)` | Clan by display name (case-insensitive), or `null` |
+| `getUser(UUID playerUuid)` | The player's `UserProfile`, or `null` |
+| `getChatChannel(UUID playerUuid)` | The player's effective `ChatChannel` |
+| `getClans()` | All loaded clans (read-only view) |
+| `getOnlineUsers()` | Tracked online users by UUID (read-only view) |
+| `isFeatureEnabled(ClanFeature)` | Whether a feature is enabled at runtime |
+| `getApiVersion()` / `getPluginVersion()` | Version metadata |
+| `getClanService()` / `getChatService()` / `getPendingRequestService()` | The services |
 
-```java
-getServer().getPluginManager().registerEvents(new MyClanListener(), this);
-```
+The service getters are `default` methods that throw `UnsupportedOperationException` on an
+implementation that predates them. Against a real 1.1.0+ Clans build they return the live
+service. See [Services](Services.md).
 
----
+## Next steps
 
-## Where to go next
-
-- **[API Reference](API-Reference)** — every method on `ClansAPI`
-- **[Models](Models)** — what you get back (`ClanProfile`, `UserProfile`, ...)
-- **[Events](Events)** — react to clan actions
-- **[Examples](Examples)** — practical recipes
-- **[FAQ](FAQ)** — common errors
+- [Services](Services.md) to mutate clans safely.
+- [Events](Events.md) to react to clan actions.
+- [Chat API](Chat-API.md) for chat and moderation.
+- [Models and Threading](Models-and-Threading.md) for the read model and Folia rules.

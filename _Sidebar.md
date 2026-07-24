@@ -1,16 +1,9 @@
-## Navigation
+## Clans API 1.1.0
 
-**[Home](Home)**
-
-**Guides**
-- [Getting Started](Getting-Started)
-- [Examples](Examples)
-- [FAQ](FAQ)
-
-**Reference**
-- [API Reference](API-Reference)
-- [Models](Models)
-- [Events](Events)
-
----
-[JitPack](https://jitpack.io/#Ravi-DevX/Clans-API) · [Repo](https://github.com/Ravi-DevX/Clans-API)
+- [Home](Home.md)
+- [Getting Started](Getting-Started.md)
+- [Chat API](Chat-API.md)
+- [Events](Events.md)
+- [Services](Services.md)
+- [Models and Threading](Models-and-Threading.md)
+- [Migration 1.0.0 to 1.1.0](Migration-1.0.0-to-1.1.0.md)

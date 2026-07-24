@@ -1,170 +1,159 @@
 # Events
 
-All events live in `com.shyamstudio.clans.api.event`, extend `org.bukkit.event.Event`,
-and implement `Cancellable`. Listen to them like any Bukkit event.
+All events live in `com.shyamstudio.clans.api.event` and extend Bukkit's `Event`. Register
+listeners the usual way with `@EventHandler`.
 
-## Registering a listener
+Two things to keep in mind across every event:
+
+- **Not every event is cancellable.** `ClanScoreChangeEvent` and
+  `ClanFeatureStateChangeEvent` are notification-only and do not implement `Cancellable`.
+  Check the tables below before calling `setCancelled`.
+- **Events may be asynchronous.** On Folia and Paper many events are constructed with
+  `!Bukkit.isPrimaryThread()`. Call `isAsynchronous()` before touching thread-confined
+  Bukkit state, and call services from the main / owning thread. See
+  [Models and Threading](Models-and-Threading.md).
+
+"Mutable fields" below lists the setters an event exposes beyond `setCancelled`.
+
+## Chat
+
+| Event | Cancellable | Mutable fields |
+|-------|-------------|----------------|
+| `ClanChatMessageEvent` | Yes | `setMessage(String)` (blank rejected), `getRecipients()` set, `setRecipients(Set)` |
+| `AllyChatMessageEvent` | Yes | `setMessage(String)` (blank rejected), `getRecipients()` set, `setRecipients(Set)` |
+| `ClanChatModeChangeEvent` | Yes | `setNewChannel(ChatChannel)` |
+
+The message events also expose `getSource()` (`ChatMessageSource`) and a fixed
+`getChannel()` (`CLAN` or `ALLY`). `ClanChatModeChangeEvent` exposes `getOldChannel()`,
+`getNewChannel()`, and `getCause()` (`ChatModeChangeCause`). Full detail on the
+[Chat API](Chat-API.md) page.
+
+## Pending lifecycle (invites, join requests, alliance requests)
+
+These fire before a lifecycle action is applied to a pending invitation or request. Each
+carries a `PendingAction` (`SEND`, `CANCEL`, `ACCEPT`, `DENY`, `EXPIRE`) via `getAction()`.
+The actor may be `null` when the action is an automatic `EXPIRE`.
+
+| Event | Cancellable | Key accessors |
+|-------|-------------|---------------|
+| `ClanInviteEvent` | Yes | `getActor()` (nullable), `getClan()`, `getInvite()` (`ClanInvite`), `getTargetPlayerUuid()`, `getAction()` |
+| `ClanJoinRequestEvent` | Yes | `getActor()` (nullable), `getClan()`, `getRequest()` (`ClanJoinRequest`), `getRequesterUuid()`, `getAction()` |
+| `ClanAllianceRequestEvent` | Yes | `getActor()` (nullable), `getSourceClan()`, `getTargetClan()`, `getRequest()` (`ClanAllianceRequest`), `getAction()` |
+
+None of these expose value setters beyond `setCancelled`; the request payloads
+(`ClanInvite`, `ClanJoinRequest`, `ClanAllianceRequest`) are immutable records. See
+[Models and Threading](Models-and-Threading.md#pending-request-records).
+
+## Membership lifecycle
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanCreateEvent` | Yes | `setTag(String)` (blank rejected) | `getPlayer()`, `getTag()` |
+| `PlayerJoinClanEvent` | Yes | none | `getUser()`, `getClan()`, `getActor()` (nullable), `getReason()` (`OPEN_CLAN`, `INVITE_ACCEPTED`, `JOIN_REQUEST_ACCEPTED`, `ADMIN`, `API`, `UNKNOWN`) |
+| `PlayerLeaveClanEvent` | Yes | none | `getPlayerUuid()`, `getPlayerName()`, `getClan()`, `getReason()` (`LEAVE`, `KICKED`, `CLAN_DISBANDED`), `getActor()` (nullable) |
+| `ClanRoleChangeEvent` | Yes | `setNewRole(RoleProfile)` | `getClan()`, `getMember()`, `getOldRole()`, `getSender()` |
+| `ClanDisbandEvent` | Yes | none | `getPlayer()`, `getClan()`, `getReason()` (`LEADER_DISBAND`, `ADMIN_FORCE_DISBAND`) |
+
+## Ownership
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanOwnershipTransferEvent` | Yes | `setNewOwner(MemberProfile)` | `getActor()`, `getClan()`, `getOldOwner()` (`LeaderProfile`) |
+
+## Rename
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanRenameEvent` | Yes | `setNewTag(String)`, `setNewName(String)` | `getOldTag()`, `getOldName()`, `isTagChange()` / `isNameChange()`, `getSender()` (nullable) |
+
+## Settings
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanOpenChangeEvent` | Yes | `setNewOpen(boolean)` | `getActor()`, `getClan()`, `isOldOpen()`, `isNewOpen()` |
+| `ClanFriendlyFireChangeEvent` | Yes | `setNewEnabled(boolean)` (alias `setEnabled`) | `getActor()`, `isOldEnabled()` / `wasEnabled()`, `isNewEnabled()` / `isEnabled()` |
+| `ClanDescriptionChangeEvent` | Yes | `setNewDescription(String)` (nullable) | `getActor()`, `getOldDescription()`, `getNewDescription()` |
+| `ClanFlagChangeEvent` | Yes | `setNewFlagData(String)` (nullable) | `getActor()`, `getOldFlagData()`, `getNewFlagData()` (serialized banner/flag data) |
+
+## Spawn and home
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanHomeUpdateEvent` | Yes | `setNewLocation(Location)` (null deletes) | `getAction()` (`SET`, `DELETE`), `getOldLocation()`, `getSender()` |
+| `ClanHomeTeleportEvent` | Yes | `setHomeLocation(Location)` | `getPlayer()`, `getClan()`, `getHomeLocation()` |
+| `ClanSpawnUpdateEvent` | Yes | `setNewLocation(Location)` (null deletes), `setAction(Action)` | `getAction()` (`SET`, `DELETE`), `getOldLocation()`, `getActor()` |
+| `ClanSpawnTeleportEvent` | Yes | `setDestination(Location)` | `getPlayer()`, `getClan()`, `getDestination()` |
+
+## Alliances (formed / broken)
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanAllyChangeEvent` | Yes | none | `getClanA()`, `getClanB()`, `getAction()` (`ALLY`, `UNALLY`), `getActor()` (nullable) |
+
+This is the applied alliance change. The request lifecycle before it is
+`ClanAllianceRequestEvent` (see Pending lifecycle above).
+
+## Bank
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanBankTransactionEvent` | Yes | `setAmount(double)` (finite, > 0) | `getPlayer()`, `getClan()`, `getAmount()`, `getTransactionType()` (`DEPOSIT`, `WITHDRAW`) |
+
+## Chest
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `ClanChestOpenEvent` | Yes | none | `getPlayer()`, `getClan()` |
+
+## Statistics
+
+| Event | Cancellable | Mutable fields | Notes |
+|-------|-------------|----------------|-------|
+| `PlayerStatisticChangeEvent` | Yes | `setNewValue(int)` | `getUser()`, `getPlayerUuid()`, `getStatistic()` (`ProfileMetric`), `getOldValue()`, `getNewValue()`, `getCause()` (`StatisticChangeCause`), `getActor()` (nullable) |
+
+`PlayerStatisticChangeEvent` fires **before** a tracked statistic changes and can be
+cancelled or have its target value rewritten. This is distinct from the score and feature
+notifications below.
+
+## Notifications (not cancellable)
+
+These fire **after** a change and do not implement `Cancellable`. They exist to inform
+listeners, not to veto anything.
+
+| Event | Cancellable | Accessors |
+|-------|-------------|-----------|
+| `ClanScoreChangeEvent` | No | `getClan()`, `getOldScore()`, `getNewScore()` |
+| `ClanFeatureStateChangeEvent` | No | `getFeature()` (`ClanFeature`), `wasEnabled()` / `isOldEnabled()`, `isEnabled()` / `isNewEnabled()` |
+
+Calling `setCancelled` on these is a compile error because they do not implement
+`Cancellable`. React to them instead of trying to block them.
+
+## Example listener
 
 ```java
-import org.bukkit.event.Listener;
-import org.bukkit.plugin.java.JavaPlugin;
-
-public final class MyPlugin extends JavaPlugin {
-    @Override
-    public void onEnable() {
-        getServer().getPluginManager().registerEvents(new ClanListener(), this);
-    }
-}
-```
-
-```java
-import com.shyamstudio.clans.api.event.*;
+import com.shyamstudio.clans.api.event.ClanScoreChangeEvent;
+import com.shyamstudio.clans.api.event.PlayerStatisticChangeEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
-public class ClanListener implements Listener {
+public class ClanEventListener implements Listener {
 
+    // Cancellable: veto or rewrite before it applies.
     @EventHandler
-    public void onCreate(ClanCreateEvent event) {
-        if (event.getTag().equalsIgnoreCase("staff")) {
-            event.setCancelled(true); // reserve this tag
+    public void onStatChange(PlayerStatisticChangeEvent event) {
+        if (event.getNewValue() < 0) {
+            event.setCancelled(true);
         }
     }
-}
-```
 
-> Every event is cancellable. Cancelling stops the action before it happens.
-
----
-
-## Event catalogue
-
-### `ClanCreateEvent`
-A player is creating a clan.
-| Accessor | Type |
-|----------|------|
-| `getPlayer()` | `Player` |
-| `getTag()` | `String` |
-
-### `ClanDisbandEvent`
-A clan is being disbanded.
-| Accessor | Type |
-|----------|------|
-| `getPlayer()` | `Player` |
-| `getClan()` | `ClanProfile` |
-| `getReason()` | `Reason` (`LEADER_DISBAND`, `ADMIN_FORCE_DISBAND`) |
-
-### `PlayerJoinClanEvent`
-A player is joining a clan.
-| Accessor | Type |
-|----------|------|
-| `getUser()` | `UserProfile` |
-| `getClan()` | `ClanProfile` |
-
-### `PlayerLeaveClanEvent`
-A player is leaving a clan (leave, kick, or disband).
-| Accessor | Type |
-|----------|------|
-| `getPlayerUuid()` | `UUID` |
-| `getPlayerName()` | `String` |
-| `getClan()` | `ClanProfile` |
-| `getReason()` | `Reason` (`LEAVE`, `KICKED`, `CLAN_DISBANDED`) |
-
-### `ClanAllyChangeEvent`
-An alliance is forming or breaking.
-| Accessor | Type |
-|----------|------|
-| `getClanA()` | `ClanProfile` |
-| `getClanB()` | `ClanProfile` |
-| `getAction()` | `Action` (`ALLY`, `UNALLY`) |
-
-### `ClanBankTransactionEvent`
-A bank deposit or withdrawal.
-| Accessor | Type |
-|----------|------|
-| `getPlayer()` | `Player` |
-| `getClan()` | `ClanProfile` |
-| `getAmount()` | `double` |
-| `getTransactionType()` | `TransactionType` (`DEPOSIT`, `WITHDRAW`) |
-
-### `ClanRoleChangeEvent`
-A member is promoted or demoted. The new role is **mutable** — call `setNewRole(...)` to override.
-| Accessor | Type |
-|----------|------|
-| `getClan()` | `ClanProfile` |
-| `getMember()` | `MemberProfile` |
-| `getOldRole()` | `RoleProfile` |
-| `getNewRole()` / `setNewRole(RoleProfile)` | `RoleProfile` |
-| `getSender()` | `CommandSender` |
-
-### `ClanRenameEvent`
-A clan's tag or name is changing. Both `newTag` and `newName` are mutable.
-| Accessor | Type |
-|----------|------|
-| `getClan()` | `ClanProfile` |
-| `getOldTag()` / `getNewTag()` / `setNewTag(String)` | `String` |
-| `getOldName()` / `getNewName()` / `setNewName(String)` | `String` |
-| `isTagChange()` / `isNameChange()` | `boolean` |
-| `getSender()` | `CommandSender` *(nullable)* |
-
-### `ClanHomeTeleportEvent`
-A player is teleporting to the clan home.
-| Accessor | Type |
-|----------|------|
-| `getPlayer()` | `Player` |
-| `getClan()` | `ClanProfile` |
-| `getHomeLocation()` | `Location` |
-
-### `ClanHomeUpdateEvent`
-The clan home is being set or deleted.
-| Accessor | Type |
-|----------|------|
-| `getClan()` | `ClanProfile` |
-| `getOldLocation()` / `getNewLocation()` | `Location` *(nullable)* |
-| `getAction()` | `Action` (`SET`, `DELETE`) |
-| `getSender()` | `CommandSender` |
-
-### `ClanChestOpenEvent`
-A player is opening the clan chest.
-| Accessor | Type |
-|----------|------|
-| `getPlayer()` | `Player` |
-| `getClan()` | `ClanProfile` |
-
----
-
-## Examples
-
-**Welcome message on join:**
-```java
-@EventHandler
-public void onJoin(PlayerJoinClanEvent event) {
-    Player p = Bukkit.getPlayer(event.getUser().getUuid());
-    if (p != null) {
-        p.sendMessage("Welcome to " + event.getClan().getDisplayName() + "!");
+    // Notification-only: observe, do not cancel.
+    @EventHandler
+    public void onScoreChange(ClanScoreChangeEvent event) {
+        getLogger().info(event.getClan().getTag()
+                + " score " + event.getOldScore() + " -> " + event.getNewScore());
     }
 }
 ```
 
-**Log every bank transaction:**
-```java
-@EventHandler
-public void onBank(ClanBankTransactionEvent event) {
-    getLogger().info(event.getPlayer().getName() + " "
-            + event.getTransactionType() + " " + event.getAmount()
-            + " (" + event.getClan().getTag() + ")");
-}
-```
-
-**Tax deposits 5% by reducing the recorded amount? Cancel & re-route instead:**
-```java
-@EventHandler
-public void onAlly(ClanAllyChangeEvent event) {
-    if (event.getAction() == ClanAllyChangeEvent.Action.ALLY) {
-        Bukkit.broadcastMessage(event.getClanA().getTag()
-                + " and " + event.getClanB().getTag() + " are now allies!");
-    }
-}
-```
-
-See also: **[Models](Models)** · **[Examples](Examples)**
+See [Services](Services.md) to trigger these changes through validated calls, and the
+[Chat API](Chat-API.md) for the chat events in depth.

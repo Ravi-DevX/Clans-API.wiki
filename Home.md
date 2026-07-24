@@ -1,57 +1,50 @@
 # Clans API Wiki
 
-The official developer API for the **Clans** Minecraft plugin (Paper / Folia, 1.21+).
+Developer documentation for the **Clans** Minecraft plugin API (Paper / Folia, 1.21+).
 
-[![JitPack](https://jitpack.io/v/Ravi-DevX/Clans-API.svg)](https://jitpack.io/#Ravi-DevX/Clans-API)
+The current public API contract version is **1.1.0**, exposed as
+`com.shyamstudio.clans.api.ApiVersion.CURRENT`.
 
-This wiki documents how to integrate your plugin with Clans. The API is a **compile-only
-contract** — the implementation ships inside the Clans plugin and is provided at runtime,
-so you never bundle these classes into your own jar.
+This repository ships the public API only: interfaces, events, enums, and result types.
+The implementation lives inside the Clans plugin and is registered at runtime, so you
+compile against these classes with `compileOnly` / `provided` scope and never bundle them
+into your jar.
 
----
+## What is in 1.1.0
 
-## Quick links
+Version 1.1.0 keeps full binary compatibility with 1.0.0 while adding:
 
-| Page | What it covers |
-|------|----------------|
-| **[Getting Started](Getting-Started)** | Add the JitPack dependency, set up `plugin.yml`, make your first call |
-| **[API Reference](API-Reference)** | `ClansAPI` and `ClansProvider` — every accessor method |
-| **[Models](Models)** | `ClanProfile`, `UserProfile`, `MemberProfile`, `LeaderProfile`, `RoleProfile` |
-| **[Events](Events)** | All 11 cancellable events with listener examples |
-| **[Examples](Examples)** | Practical, copy-paste recipes |
-| **[FAQ](FAQ)** | Common errors and gotchas |
+- Three services reached from `ClansAPI`: `ClanService`, `ChatService`, and
+  `PendingRequestService`.
+- A validated result model: `OperationResult` and `OperationStatus`.
+- New chat, pending-lifecycle, settings, ownership, teleport, and notification events.
+- New option enums: `ChatChannel`, `ChatMessageSource`, `ChatModeChangeCause`,
+  `ClanFeature`, `PendingAction`, and `StatisticChangeCause`.
+- Deprecation of the direct model setters in favor of the services.
 
----
+See [Migration 1.0.0 to 1.1.0](Migration-1.0.0-to-1.1.0.md) for the full delta.
 
-## At a glance
+## Pages
 
-```java
-import com.shyamstudio.clans.api.ClansAPI;
-import com.shyamstudio.clans.api.model.ClanProfile;
+- [Getting Started](Getting-Started.md) - dependency setup, plugin.yml, obtaining the API.
+- [Chat API](Chat-API.md) - chat channels, chat events, and moderation integration.
+- [Events](Events.md) - every event grouped, with cancellable vs notification-only and
+  mutable fields.
+- [Services](Services.md) - `ClanService`, `ChatService`, `PendingRequestService`, and the
+  `OperationResult` / `OperationStatus` contract.
+- [Models and Threading](Models-and-Threading.md) - the read model, deprecated mutators,
+  and Folia threading rules.
+- [Migration 1.0.0 to 1.1.0](Migration-1.0.0-to-1.1.0.md) - upgrade guide.
 
-ClansAPI api = ClansAPI.get();
+## Key facts
 
-ClanProfile clan = api.getClanByPlayer(player.getUniqueId());
-if (clan != null) {
-    player.sendMessage("You are in " + clan.getDisplayName()
-            + " (rank #" + clan.getRank() + ")");
-}
-```
-
-## What you can do with the API
-
-- Look up clans by **id, player, tag, or name**
-- Read clan data: members, roles, allies, home, **bank balance**, score, rank, settings
-- Read per-player **statistics** (kills, deaths, blocks, etc.)
-- **Listen and react** to every clan action via Bukkit events (create, disband, join, leave, ally, bank, role change, rename, home, chest)
-
-## Design notes
-
-- **Read-oriented + event-driven.** The API exposes queries and events. Write operations
-  go through the plugin's own rules (permissions, perks, economy).
-- A clan's unique id is the **owner's UUID** (`ClanProfile#getClanId`).
-- **Roles use inverted priority** — a *lower* number is a *higher* rank
-  (Leader = -1 … Member = 3). See [Models](Models).
-
-> Looking for the source? The public API repo is
-> [github.com/Ravi-DevX/Clans-API](https://github.com/Ravi-DevX/Clans-API).
+- `ClanProfile#getClanId()` returns a stable, immutable clan identifier. It is **not**
+  necessarily the owner's UUID and is preserved across ownership transfers.
+- Roles use inverted priority: a lower priority number is a higher rank (Leader = -1).
+  Compare with `RoleProfile#isHigherThan` rather than by hand.
+- Not every event is cancellable. `ClanScoreChangeEvent` and
+  `ClanFeatureStateChangeEvent` are notification-only.
+- Prefer the services over the deprecated model setters so validation, permission, event,
+  and persistence rules are applied.
+- Events may be asynchronous on Folia and Paper. Check `isAsynchronous()` and call
+  services from the main / owning thread.
