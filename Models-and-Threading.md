@@ -6,7 +6,7 @@ mutators you should stop calling, and the threading rules for Folia and Paper.
 ## The read model
 
 The model types in `com.shyamstudio.clans.api.model` are primarily a **read model**. Read
-freely; mutate through the [services](Services.md).
+freely; mutate through the [services](Services).
 
 ### ClanProfile
 
@@ -68,14 +68,14 @@ The pending payloads are immutable Java records:
 
 Access components with the record accessors, for example `invite.targetPlayerUuid()` or
 `request.expiresAt()`. Retrieve them from the
-[PendingRequestService](Services.md#pendingrequestservice).
+[PendingRequestService](Services#pendingrequestservice).
 
 ## Deprecated mutators: use the services instead
 
 For 1.0.0 binary compatibility the model interfaces still expose direct setters, but they
 are all `@Deprecated(since = "1.1.0")` because they bypass one or more validation,
 permission, event, limit, feature, or persistence rules. Replace each with the
-corresponding [ClanService](Services.md#clanservice) call.
+corresponding [ClanService](Services#clanservice) call.
 
 | Deprecated model call | Replace with |
 |-----------------------|--------------|
@@ -133,5 +133,5 @@ Reading immutable snapshots (records, copied collections, primitive getters) is 
 any thread. Live views may change concurrently, so copy them before iterating on another
 thread.
 
-See [Services](Services.md) for the service methods and [Events](Events.md) for which
+See [Services](Services) for the service methods and [Events](Events) for which
 events are cancellable.

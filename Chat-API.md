@@ -27,7 +27,7 @@ Disabled channels are reported as `PUBLIC`.
 ## ChatService
 
 `ChatService` reads and controls channel state and can deliver messages. See
-[Services](Services.md) for the full method table. The essentials:
+[Services](Services) for the full method table. The essentials:
 
 ```java
 ChatService chat = api.getChatService();
@@ -119,7 +119,7 @@ public void onAllyChat(AllyChatMessageEvent event) {
 ```
 
 Because these events can fire asynchronously, follow the threading rules in
-[Models and Threading](Models-and-Threading.md): check `isAsynchronous()` before touching
+[Models and Threading](Models-and-Threading): check `isAsynchronous()` before touching
 thread-confined Bukkit state, and call services from the main / owning thread.
 
 ## Related option enums
@@ -128,4 +128,4 @@ thread-confined Bukkit state, and call services from the main / owning thread.
 - `ChatMessageSource` - TOGGLED_MODE, COMMAND, SHORTCUT, API.
 - `ChatModeChangeCause` - COMMAND, MENU, API, FEATURE_DISABLED, CLAN_LEFT, PLUGIN_RELOAD.
 
-See [Events](Events.md) for how the chat events sit alongside the rest of the event set.
+See [Events](Events) for how the chat events sit alongside the rest of the event set.

@@ -37,7 +37,7 @@ a `ClansProvider.isAvailable()` guard).
   fix that assumption; use `getOwner().getUuid()` when you actually want the owner.
 - **Not every event is cancellable.** The 1.0.0 README stated every event implements
   `Cancellable`. In 1.1.0, `ClanScoreChangeEvent` and `ClanFeatureStateChangeEvent` are
-  notification-only and do not implement `Cancellable`. See [Events](Events.md).
+  notification-only and do not implement `Cancellable`. See [Events](Events).
 
 ## 3. What is new in 1.1.0
 
@@ -47,7 +47,7 @@ a `ClansProvider.isAvailable()` guard).
 `api.getClanService()`, `api.getChatService()`, and `api.getPendingRequestService()`.
 These getters are `default` methods that throw `UnsupportedOperationException` on
 implementations predating them, so gate on `api.getApiVersion()` or catch the exception if
-you support older Clans builds. See [Services](Services.md).
+you support older Clans builds. See [Services](Services).
 
 ### Result model
 
@@ -68,7 +68,7 @@ ownership (`ClanOwnershipTransferEvent`), settings (`ClanOpenChangeEvent`,
 `ClanFriendlyFireChangeEvent`, `ClanDescriptionChangeEvent`, `ClanFlagChangeEvent`), spawn
 (`ClanSpawnUpdateEvent`, `ClanSpawnTeleportEvent`), and statistics
 (`PlayerStatisticChangeEvent`), plus the notifications `ClanScoreChangeEvent` and
-`ClanFeatureStateChangeEvent`. See [Events](Events.md).
+`ClanFeatureStateChangeEvent`. See [Events](Events).
 
 ### New option enums
 
@@ -112,7 +112,7 @@ if (!result.isSuccess()) {
 }
 ```
 
-See [Models and Threading](Models-and-Threading.md) for the full mapping and the Folia
+See [Models and Threading](Models-and-Threading) for the full mapping and the Folia
 threading rules that apply to the services.
 
 ## 5. Revisit chat moderation
@@ -120,7 +120,7 @@ threading rules that apply to the services.
 If you moderate chat, integrate with the Clans chat events or channel state rather than the
 raw platform chat event. When a private channel or prompt is active, Clans cancels the
 underlying platform chat event, so a raw-event-only integration misses clan and ally
-traffic. See the [Chat API](Chat-API.md).
+traffic. See the [Chat API](Chat-API).
 
 ## Checklist
 

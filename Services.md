@@ -15,7 +15,7 @@ service. If you support older Clans versions, catch that exception or gate on
 
 Every mutation returns an [OperationResult](#operationresult-and-operationstatus). Prefer
 these services over the deprecated model setters (see
-[Models and Threading](Models-and-Threading.md)); the services apply the same feature,
+[Models and Threading](Models-and-Threading)); the services apply the same feature,
 permission, limit, persistence, and event rules as the built-in commands. Call them from
 the main / owning thread.
 
@@ -88,13 +88,13 @@ Controlled access to clan and ally chat state and delivery.
 | `sendMessage(Player sender, ChatChannel channel, String message)` | Send an unformatted message through `CLAN` or `ALLY`; `PUBLIC` is rejected |
 
 `setChannel` and `sendMessage` return `OperationResult`. Full flow and moderation guidance
-on the [Chat API](Chat-API.md) page.
+on the [Chat API](Chat-API) page.
 
 ## PendingRequestService
 
 Read-only snapshots of pending invitations and requests. The returned collections are
 snapshots of immutable records (see
-[Models and Threading](Models-and-Threading.md#pending-request-records)).
+[Models and Threading](Models-and-Threading#pending-request-records)).
 
 | Method | Returns |
 |--------|---------|
@@ -151,6 +151,6 @@ if (r.getStatus() == OperationStatus.LIMIT_REACHED) {
 }
 ```
 
-See [Models and Threading](Models-and-Threading.md) for why the services are preferred
+See [Models and Threading](Models-and-Threading) for why the services are preferred
 over the deprecated model setters and for the threading rules that apply when you call
 them.

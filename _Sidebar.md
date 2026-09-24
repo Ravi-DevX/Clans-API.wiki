@@ -1,9 +1,11 @@
-## Clans API 1.1.0
+## Clans API 1.2.0
 
-- [Home](Home.md)
-- [Getting Started](Getting-Started.md)
-- [Chat API](Chat-API.md)
-- [Events](Events.md)
-- [Services](Services.md)
-- [Models and Threading](Models-and-Threading.md)
-- [Migration 1.0.0 to 1.1.0](Migration-1.0.0-to-1.1.0.md)
+- [Home](Home)
+- [Getting Started](Getting-Started)
+- [Chat API](Chat-API)
+- [Events](Events)
+- [Services](Services)
+- [Extensions](Extensions)
+- [Models and Threading](Models-and-Threading)
+- [Migration 1.0.0 to 1.1.0](Migration-1.0.0-to-1.1.0)
+- [Migration 1.1.0 to 1.2.0](Migration-1.1.0-to-1.2.0)

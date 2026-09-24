@@ -11,7 +11,7 @@ Two things to keep in mind across every event:
 - **Events may be asynchronous.** On Folia and Paper many events are constructed with
   `!Bukkit.isPrimaryThread()`. Call `isAsynchronous()` before touching thread-confined
   Bukkit state, and call services from the main / owning thread. See
-  [Models and Threading](Models-and-Threading.md).
+  [Models and Threading](Models-and-Threading).
 
 "Mutable fields" below lists the setters an event exposes beyond `setCancelled`.
 
@@ -26,7 +26,7 @@ Two things to keep in mind across every event:
 The message events also expose `getSource()` (`ChatMessageSource`) and a fixed
 `getChannel()` (`CLAN` or `ALLY`). `ClanChatModeChangeEvent` exposes `getOldChannel()`,
 `getNewChannel()`, and `getCause()` (`ChatModeChangeCause`). Full detail on the
-[Chat API](Chat-API.md) page.
+[Chat API](Chat-API) page.
 
 ## Pending lifecycle (invites, join requests, alliance requests)
 
@@ -42,7 +42,7 @@ The actor may be `null` when the action is an automatic `EXPIRE`.
 
 None of these expose value setters beyond `setCancelled`; the request payloads
 (`ClanInvite`, `ClanJoinRequest`, `ClanAllianceRequest`) are immutable records. See
-[Models and Threading](Models-and-Threading.md#pending-request-records).
+[Models and Threading](Models-and-Threading#pending-request-records).
 
 ## Membership lifecycle
 
@@ -155,5 +155,5 @@ public class ClanEventListener implements Listener {
 }
 ```
 
-See [Services](Services.md) to trigger these changes through validated calls, and the
-[Chat API](Chat-API.md) for the chat events in depth.
+See [Services](Services) to trigger these changes through validated calls, and the
+[Chat API](Chat-API) for the chat events in depth.

@@ -130,11 +130,11 @@ Lookup methods on `ClansAPI`:
 
 The service getters are `default` methods that throw `UnsupportedOperationException` on an
 implementation that predates them. Against a real 1.1.0+ Clans build they return the live
-service. See [Services](Services.md).
+service. See [Services](Services).
 
 ## Next steps
 
-- [Services](Services.md) to mutate clans safely.
-- [Events](Events.md) to react to clan actions.
-- [Chat API](Chat-API.md) for chat and moderation.
-- [Models and Threading](Models-and-Threading.md) for the read model and Folia rules.
+- [Services](Services) to mutate clans safely.
+- [Events](Events) to react to clan actions.
+- [Chat API](Chat-API) for chat and moderation.
+- [Models and Threading](Models-and-Threading) for the read model and Folia rules.
